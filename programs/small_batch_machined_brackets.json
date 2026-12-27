@@ -1,0 +1,291 @@
+{
+  "schemaVersion": "0.3.0-alpha",
+  "programId": "small-batch-machined-brackets",
+  "name": "Small batch of machined brackets",
+  "description": "Fictional four-piece batch: check the order and material lot, prepare the station, assemble and inspect each bracket, then reconcile and pack the released batch. No machine control or real production data.",
+  "environmentType": "manufacturing",
+  "tracks": [
+    {
+      "trackId": "preparation",
+      "name": "Order and station records",
+      "steps": [
+        {
+          "stepId": "receive-lot",
+          "name": "Check incoming material lot",
+          "task": "material-check",
+          "description": "Record the fictional material lot and verify the requested quantity.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 300
+          },
+          "startTrigger": {
+            "type": "programStart"
+          }
+        },
+        {
+          "stepId": "check-order",
+          "name": "Review order revision",
+          "task": "order-review",
+          "description": "Confirm the released revision and four-piece quantity.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 240
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "receive-lot"
+          }
+        },
+        {
+          "stepId": "prepare-station",
+          "name": "Prepare the assembly station",
+          "task": "station-setup",
+          "description": "Allow time to change the fixture and prepare the inspection gauge.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 900
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "check-order"
+          },
+          "alerts": [
+            {
+              "event": "end",
+              "offsetSeconds": -120,
+              "message": "Prepare the first-piece inspection gauge"
+            }
+          ]
+        },
+        {
+          "stepId": "verify-setup",
+          "name": "Verify setup record",
+          "task": "quality-check",
+          "description": "Confirm the documented setup before the batch starts.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 300
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "prepare-station"
+          }
+        },
+        {
+          "stepId": "record-production",
+          "name": "Record production feedback",
+          "task": "order-review",
+          "description": "Record the released quantity and material-lot reference against the fictional order.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 120
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "release"
+          }
+        }
+      ]
+    },
+    {
+      "trackId": "assembly",
+      "name": "Per-piece assembly",
+      "steps": [
+        {
+          "stepId": "assemble",
+          "name": "Assemble bracket",
+          "task": "assembly-bench",
+          "description": "Model four brackets with at most two in the assembly-to-inspection flow.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 360
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "verify-setup"
+          },
+          "replicates": {
+            "count": 4,
+            "mode": "parallel",
+            "maxInFlight": 2
+          }
+        },
+        {
+          "stepId": "deburr",
+          "name": "Deburr bracket",
+          "task": "finishing-bench",
+          "description": "Finish the edges of each assembled bracket.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 180
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "assemble",
+            "instances": "each"
+          }
+        },
+        {
+          "stepId": "mark",
+          "name": "Record piece identity",
+          "task": "marking-station",
+          "description": "Associate the fictional piece identifier with its source lot.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 90
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "deburr",
+            "instances": "each"
+          }
+        }
+      ]
+    },
+    {
+      "trackId": "quality",
+      "name": "Inspection and release",
+      "steps": [
+        {
+          "stepId": "inspect",
+          "name": "Inspect each bracket",
+          "task": "quality-check",
+          "description": "Check the specified dimensions for each piece.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 240
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "mark",
+            "instances": "each"
+          }
+        },
+        {
+          "stepId": "reconcile",
+          "name": "Reconcile batch quantities",
+          "task": "order-review",
+          "description": "Wait for every inspection and reconcile the four piece records.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 180
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "inspect",
+            "instances": "all"
+          }
+        },
+        {
+          "stepId": "release",
+          "name": "Review batch release",
+          "task": "quality-check",
+          "description": "Release only the documented accepted quantity in this example.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 120
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "reconcile"
+          }
+        }
+      ]
+    },
+    {
+      "trackId": "dispatch",
+      "name": "Packing and handover",
+      "steps": [
+        {
+          "stepId": "prepare-labels",
+          "name": "Prepare batch labels",
+          "task": "label-station",
+          "description": "Prepare labels linking the released batch to the order.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 180
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "record-production"
+          }
+        },
+        {
+          "stepId": "pack",
+          "name": "Pack released pieces",
+          "task": "packing-station",
+          "description": "Pack the reconciled quantity for the fictional shipment.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 300
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "prepare-labels"
+          }
+        },
+        {
+          "stepId": "handover",
+          "name": "Prepare shipment record",
+          "task": "order-review",
+          "description": "Record the order, batch and packed quantity for handover.",
+          "duration": {
+            "type": "fixed",
+            "seconds": 180
+          },
+          "startTrigger": {
+            "type": "afterStep",
+            "stepId": "pack"
+          }
+        }
+      ]
+    }
+  ],
+  "resourceConstraints": [
+    {
+      "task": "material-check",
+      "maxConcurrent": 1,
+      "description": "One receiving station"
+    },
+    {
+      "task": "order-review",
+      "maxConcurrent": 1,
+      "description": "One order review slot"
+    },
+    {
+      "task": "station-setup",
+      "maxConcurrent": 1,
+      "description": "One setup station"
+    },
+    {
+      "task": "quality-check",
+      "maxConcurrent": 2,
+      "description": "Two inspection positions"
+    },
+    {
+      "task": "assembly-bench",
+      "maxConcurrent": 2,
+      "description": "Two assembly positions"
+    },
+    {
+      "task": "finishing-bench",
+      "maxConcurrent": 2,
+      "description": "Two finishing positions"
+    },
+    {
+      "task": "marking-station",
+      "maxConcurrent": 2,
+      "description": "Two marking positions"
+    },
+    {
+      "task": "label-station",
+      "maxConcurrent": 1,
+      "description": "One label station"
+    },
+    {
+      "task": "packing-station",
+      "maxConcurrent": 1,
+      "description": "One packing station"
+    }
+  ]
+}

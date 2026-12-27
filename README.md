@@ -213,6 +213,10 @@ working examples. To add a code: write `invalid/<CODE>.json` with
 - `rat_psychopharmacology.json` - Complex research protocols
 - `comprehensive_example.json` - All features combined
 
+#### Manufacturing
+
+- **`small_batch_machined_brackets.json`** - Four-piece batch with per-piece inspection, an in-flight limit, setup alert and batch release.
+
 ### By Environment Type
 
 #### Kitchen Environments
